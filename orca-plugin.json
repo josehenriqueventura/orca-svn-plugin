@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "svn-panel",
   "name": "SVN",
-  "version": "0.1.0",
-  "description": "Subversion for Orca: changes, commit, update, revert, conflicts, log and blame for SVN working copies.",
+  "version": "0.1.1",
+  "description": "Subversion for Orca: changes, commit, update, revert, conflicts, log and blame for SVN working copies. Inspired by Hay Git (omerfarukgzr/orca-git-plugin).",
   "license": "MIT",
   "engines": {
     "orca": ">=1.4.248"
