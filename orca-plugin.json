@@ -1,0 +1,40 @@
+{
+  "manifestVersion": 2,
+  "id": "svn-panel",
+  "name": "SVN",
+  "version": "0.1.0",
+  "description": "Subversion for Orca: changes, commit, update, revert, conflicts, log and blame for SVN working copies.",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "svn",
+        "title": "SVN",
+        "icon": "branch",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      { "id": "svn.refresh", "title": "SVN: Refresh", "when": "workspace" },
+      { "id": "svn.update", "title": "SVN: Update", "when": "workspace" }
+    ],
+    "events": [{ "on": "workspace.changed" }],
+    "statusBarItems": [
+      {
+        "id": "svn",
+        "text": "SVN",
+        "icon": "branch",
+        "tooltip": "Subversion working copy",
+        "command": "svn.refresh"
+      }
+    ]
+  },
+  "capabilities": [{ "kind": "workspace:read" }, { "kind": "workspace:write" }]
+}

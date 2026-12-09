@@ -1,0 +1,14 @@
+{
+  "name": "orca-svn-plugin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "orca plugin test .",
+    "check": "orca plugin check .",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}
