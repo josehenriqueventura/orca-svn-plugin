@@ -38,7 +38,6 @@ const notice = atom<string | null>(null)
 const tab = atom('tab', 'changes', { persist: 'plugin' })
 
 const selChanges = atom<string[]>([])
-const selUnversioned = atom<string[]>([])
 const diffText = atom<{ path: string; text: string } | null>(null)
 const message = atom('message', '', { persist: 'workspace' })
 const confirmRevert = atom(false)
@@ -96,7 +95,16 @@ function items(): Item[] {
 function pruneSelection(): void {
   const present = new Set(items().map((i) => i.path))
   set(selChanges, read(selChanges).filter((p) => present.has(p)))
-  set(selUnversioned, read(selUnversioned).filter((p) => present.has(p)))
+}
+
+function isUnversioned(path: string): boolean {
+  return items().some((i) => i.path === path && i.item === 'unversioned')
+}
+
+/** The selection split: versioned rows (commit, revert, diff) and unversioned ones (add). */
+function selection(): { versioned: string[]; unversioned: string[] } {
+  const sel = read(selChanges)
+  return { versioned: sel.filter((p) => !isUnversioned(p)), unversioned: sel.filter(isUnversioned) }
 }
 
 async function refresh(remote = false): Promise<void> {
@@ -112,9 +120,9 @@ async function showDiff(path: string): Promise<void> {
   if (r) set(diffText, { path, text: r.diff || '(no textual changes)' })
 }
 
-/** Paths to commit: the selection, or every change when nothing is selected. */
+/** Paths to commit: the selected versioned rows, or every change when none is selected. */
 function commitPaths(): string[] {
-  const sel = read(selChanges)
+  const sel = selection().versioned
   if (sel.length) return sel
   return items()
     // svn refuses to commit conflicted or out-of-date items, so "commit all" leaves them out.
@@ -148,7 +156,7 @@ async function revert(): Promise<void> {
     return
   }
   set(confirmRevert, false)
-  const paths = read(selChanges)
+  const paths = selection().versioned
   if (await attempt(() => plugin.request('svn.revert', { paths }))) {
     set(selChanges, [])
     set(diffText, null)
@@ -158,7 +166,7 @@ async function revert(): Promise<void> {
 
 async function simple(name: 'svn.add' | 'svn.delete', paths: string[], done: string): Promise<void> {
   if (await attempt(() => plugin.request(name, { paths }))) {
-    set(selUnversioned, [])
+    set(selChanges, read(selChanges).filter((p) => !paths.includes(p)))
     set(notice, done)
   }
 }
@@ -266,17 +274,16 @@ const FILE_COLUMNS = [
 const COLUMNS = [{ key: 'status', label: 'Status', width: 'xs' as const }, ...FILE_COLUMNS]
 
 function Changes({ s }: { s: Extract<State, { kind: 'ready' }> }) {
-  const changes = s.items.filter((i) => i.item !== 'unversioned')
-  const unversioned = s.items.filter((i) => i.item === 'unversioned')
   const sel = read(selChanges)
-  const selU = read(selUnversioned)
-  const selItems = changes.filter((i) => sel.includes(i.path))
+  const { versioned, unversioned: selU } = selection()
+  const selItems = s.items.filter((i) => versioned.includes(i.path))
   const conflicted = selItems.filter(isConflicted)
   const missing = selItems.filter((i) => i.item === 'missing')
   const diff = read(diffText)
   const isBusy = read(busy) !== null
   const commitCount = commitPaths().length
-  const single = sel.length === 1 ? sel[0] : null
+  const single = sel.length === 1 && versioned.length === 1 ? versioned[0] : null
+  const untracked = s.items.filter((i) => i.item === 'unversioned').length
 
   return (
     <Stack gap="sm">
@@ -284,7 +291,7 @@ function Changes({ s }: { s: Extract<State, { kind: 'ready' }> }) {
       <Table
         label="Changes"
         columns={COLUMNS}
-        rows={rowsOf(changes)}
+        rows={rowsOf(s.items)}
         selectionMode="multiple"
         selected={sel}
         maxHeight="md"
@@ -292,14 +299,21 @@ function Changes({ s }: { s: Extract<State, { kind: 'ready' }> }) {
         onSelectionChange={({ keys }) => {
           set(selChanges, keys)
           set(confirmRevert, false)
-          if (keys.length) void showDiff(keys[keys.length - 1])
+          // Unversioned files have no diff yet: preview the last versioned row selected.
+          const last = keys.filter((k) => !isUnversioned(k)).at(-1)
+          if (last) void showDiff(last)
           else set(diffText, null)
         }}
         onRowAction={({ key }) => void plugin.request('svn.openFile', { path: key }).catch((e) => set(error, e.message))}
       />
       <Toolbar label="Change actions">
-        <Button size="sm" variant="outline" tone={read(confirmRevert) ? 'danger' : 'neutral'} icon="remove" disabled={!sel.length || isBusy} onPress={revert}>
-          {read(confirmRevert) ? `Confirm revert ${sel.length}` : 'Revert'}
+        {selU.length ? (
+          <Button size="sm" variant="outline" tone="accent" icon="add" disabled={isBusy} onPress={() => simple('svn.add', selU, `Added ${selU.length} item(s) to svn.`)}>
+            Add {selU.length}
+          </Button>
+        ) : null}
+        <Button size="sm" variant="outline" tone={read(confirmRevert) ? 'danger' : 'neutral'} icon="remove" disabled={!versioned.length || isBusy} onPress={revert}>
+          {read(confirmRevert) ? `Confirm revert ${versioned.length}` : 'Revert'}
         </Button>
         {read(confirmRevert) ? (
           <Button size="sm" variant="ghost" onPress={() => set(confirmRevert, false)}>
@@ -358,30 +372,16 @@ function Changes({ s }: { s: Extract<State, { kind: 'ready' }> }) {
       />
       <Row justify="between">
         <Text muted size="xs">
-          {sel.length ? `${sel.length} selected` : 'Nothing selected: commits all changes'}
+          {versioned.length
+            ? `${versioned.length} selected`
+            : untracked
+              ? `Commits all changes; ${untracked} unversioned (?) left out`
+              : 'Nothing selected: commits all changes'}
         </Text>
         <Button icon="upload" tone="accent" disabled={isBusy || !commitCount} onPress={commit}>
           Commit {commitCount}
         </Button>
       </Row>
-      {unversioned.length ? (
-        <Stack gap="xs">
-          <Table
-            label="Unversioned files"
-            columns={[{ ...FILE_COLUMNS[0], label: 'Unversioned' }, FILE_COLUMNS[1]]}
-            rows={rowsOf(unversioned, false)}
-            selectionMode="multiple"
-            selected={selU}
-            maxHeight="sm"
-            onSelectionChange={({ keys }) => set(selUnversioned, keys)}
-          />
-          <Row>
-            <Button size="sm" variant="outline" icon="add" disabled={!selU.length || isBusy} onPress={() => simple('svn.add', selU, `Added ${selU.length} item(s).`)}>
-              Add {selU.length || ''}
-            </Button>
-          </Row>
-        </Stack>
-      ) : null}
     </Stack>
   )
 }

@@ -31,8 +31,7 @@ test('lists changes and commits them all with the message', async () => {
   })
   const view = await mount(panel, { host })
   assert.ok(view.find({ text: 'trunk' }))
-  assert.deepEqual(view.rowsOf({ label: 'Changes' }), ['a.txt'])
-  assert.deepEqual(view.rowsOf({ label: 'Unversioned files' }), ['new.txt'])
+  assert.deepEqual(view.rowsOf({ label: 'Changes' }), ['a.txt', 'new.txt'])
 
   await view.type({ label: 'Commit message' }, 'fix it')
   await view.press({ text: 'Commit 1' })
@@ -134,6 +133,47 @@ test('a remembered Log tab loads the log when the panel opens', async () => {
   })
   const view = await mount(panel, { host, persisted: { plugin: { tab: 'log' } } })
   assert.deepEqual(view.rowsOf({ label: 'Revisions' }), ['9'])
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})
+
+test('unversioned files sit in the Changes table and the Add button adds the selected ones', async () => {
+  let state = ready([
+    { path: 'a.txt', item: 'modified' },
+    { path: 'new.txt', item: 'unversioned' },
+    { path: 'tmp.log', item: 'unversioned' }
+  ])
+  const added: unknown[] = []
+  const diffs: string[] = []
+  const host = mockHost({
+    requests: {
+      'svn.state': () => state,
+      'svn.diff': ({ path }) => {
+        diffs.push(path)
+        return { diff: '+x' }
+      },
+      'svn.add': (input) => {
+        added.push(input)
+        state = ready([
+          { path: 'a.txt', item: 'modified' },
+          { path: 'new.txt', item: 'added' },
+          { path: 'tmp.log', item: 'unversioned' }
+        ])
+        return { ok: true }
+      }
+    }
+  })
+  const view = await mount(panel, { host })
+  assert.deepEqual(view.rowsOf({ label: 'Changes' }), ['a.txt', 'new.txt', 'tmp.log'])
+  assert.equal(view.find({ text: /^Add/ }), null)
+  assert.ok(view.find({ text: 'Commits all changes; 2 unversioned (?) left out' }))
+
+  await view.selectRows({ label: 'Changes' }, ['a.txt', 'new.txt'])
+  assert.deepEqual(diffs, ['a.txt'])
+  assert.ok(view.find({ text: 'Commit 1' }))
+  await view.press({ text: 'Add 1' })
+  assert.deepEqual(added, [{ paths: ['new.txt'] }])
+  assert.ok(view.find({ text: 'Added 1 item(s) to svn.' }))
   assert.deepEqual(view.errors, [])
   await view.unmount()
 })
