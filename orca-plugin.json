@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
   "id": "svn-panel",
-  "name": "Pod",
-  "version": "0.2.1",
+  "name": "Pod Subversion",
+  "version": "0.2.2",
   "description": "Subversion for Orca: commit, update, conflicts, log, blame and full-size diffs. Inspired by Hay Git.",
   "license": "MIT",
   "author": { "name": "Jose Ventura", "url": "https://github.com/josehenriqueventura" },
