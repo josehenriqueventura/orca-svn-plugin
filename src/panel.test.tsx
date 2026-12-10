@@ -124,3 +124,16 @@ test('log tab loads revisions and pages', async () => {
   assert.deepEqual(view.errors, [])
   await view.unmount()
 })
+
+test('a remembered Log tab loads the log when the panel opens', async () => {
+  const host = mockHost({
+    requests: {
+      'svn.state': () => ready([]),
+      'svn.log': () => ({ entries: [{ revision: 9, author: 'a', date: '2026-12-09T10:00:00Z', message: 'm', paths: [] }] })
+    }
+  })
+  const view = await mount(panel, { host, persisted: { plugin: { tab: 'log' } } })
+  assert.deepEqual(view.rowsOf({ label: 'Revisions' }), ['9'])
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})

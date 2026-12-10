@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pod screenshot frame</title>
+<style>
+  html, body { margin: 0; }
+  body { width: var(--w); height: var(--h); display: flex; align-items: center; justify-content: center; gap: 40px;
+    background: radial-gradient(120% 120% at 20% 0%, #13506a 0%, #0a2233 55%, #06131d 100%); overflow: hidden; }
+  img { display: block; border-radius: 12px; border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+<script>
+  // ?w=…&h=…&img=a.png,b.png (paths relative to this file): images centred side by side.
+  const q = new URLSearchParams(location.search)
+  document.body.style.setProperty('--w', (q.get('w') || 1600) + 'px')
+  document.body.style.setProperty('--h', (q.get('h') || 1000) + 'px')
+  const scale = Number(q.get('scale') || 1)
+  for (const src of (q.get('img') || '').split(',').filter(Boolean)) {
+    const img = document.createElement('img')
+    img.src = src
+    img.onload = () => { img.style.width = img.naturalWidth * scale + 'px' }
+    document.body.append(img)
+  }
+</script>
+</body>
+</html>

@@ -48,6 +48,8 @@ declare module 'orca' {
     'svn.update': { input: Record<string, never>; output: { revision: number | null } }
     'svn.cleanup': { input: Record<string, never>; output: { ok: true } }
     'svn.openFile': { input: { path: string }; output: { ok: true } }
+    /** Opens the diff in an editor tab: a working-copy path, or a repository path at `revision`. */
+    'svn.openDiff': { input: { path: string; revision?: number }; output: { ok: true } }
     'svn.console': { input: Record<string, never>; output: { lines: ConsoleLine[] } }
   }
   interface PluginPanelEvents {

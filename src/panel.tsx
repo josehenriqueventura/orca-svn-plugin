@@ -117,7 +117,8 @@ function commitPaths(): string[] {
   const sel = read(selChanges)
   if (sel.length) return sel
   return items()
-    .filter((i) => i.item !== 'unversioned' && !i.outOfDate)
+    // svn refuses to commit conflicted or out-of-date items, so "commit all" leaves them out.
+    .filter((i) => i.item !== 'unversioned' && !i.outOfDate && !isConflicted(i))
     .map((i) => i.path)
 }
 
@@ -190,6 +191,10 @@ async function loadLog(reset = false): Promise<void> {
   set(logMore, r.entries.length === 50 && r.entries[r.entries.length - 1]?.revision > 1)
 }
 
+async function openDiff(path: string, revision?: number): Promise<void> {
+  await attempt(() => plugin.request('svn.openDiff', revision === undefined ? { path } : { path, revision }))
+}
+
 async function showRevisionDiff(revision: number, path: string): Promise<void> {
   const r = await attempt(() => plugin.request('svn.revisionDiff', { revision, path }))
   if (r) set(revDiff, { key: `${revision}:${path}`, text: r.diff || '(no textual changes)' })
@@ -236,6 +241,9 @@ export function setup(ctx: PanelContext): void {
     plugin.on('svn.busy', ({ op }) => set(busy, op))
   )
   void refresh()
+  // The tab is remembered across panel runs: load what it shows, as switching to it would.
+  if (read(tab) === 'log') void loadLog(true)
+  if (read(tab) === 'console') void loadConsole()
 }
 
 /** File name first, folder second: a long path truncated at the end must not hide the name. */
@@ -327,7 +335,19 @@ function Changes({ s }: { s: Extract<State, { kind: 'ready' }> }) {
           </Button>
         </Row>
       ) : null}
-      {diff ? <CodeView label={`Diff of ${diff.path}`} code={diff.text} language="diff" maxHeight="md" /> : null}
+      {diff ? (
+        <Stack gap="xs">
+          <Row justify="between" align="center">
+            <Text size="xs" muted truncate>
+              {diff.path}
+            </Text>
+            <Button size="sm" variant="ghost" icon="open-external" onPress={() => openDiff(diff.path)}>
+              Open in tab
+            </Button>
+          </Row>
+          <CodeView label={`Diff of ${diff.path}`} code={diff.text} language="diff" maxHeight="md" />
+        </Stack>
+      ) : null}
       <Textarea
         label="Commit message"
         rows={3}
@@ -429,7 +449,21 @@ function Log() {
               if (keys[0]) void showRevisionDiff(entry.revision, keys[0])
             }}
           />
-          {rd ? <CodeView label="Revision diff" code={rd.text} language="diff" maxHeight="lg" /> : null}
+          {rd ? (
+            <Stack gap="xs">
+              <Row justify="end">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="open-external"
+                  onPress={() => openDiff(rd.key.slice(rd.key.indexOf(':') + 1), Number(rd.key.split(':')[0]))}
+                >
+                  Open in tab
+                </Button>
+              </Row>
+              <CodeView label="Revision diff" code={rd.text} language="diff" maxHeight="lg" />
+            </Stack>
+          ) : null}
         </Stack>
       ) : null}
     </Stack>

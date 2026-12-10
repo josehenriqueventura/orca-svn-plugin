@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pod cover</title>
+<style>
+  html, body { margin: 0; }
+  body { width: 1600px; height: 1000px; overflow: hidden; position: relative; font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+    background: radial-gradient(110% 120% at 10% 0%, #15607d 0%, #0b2a3d 50%, #06131d 100%); color: #e8f4f8; }
+  .waves { position: absolute; left: 0; right: 0; bottom: 0; height: 220px; opacity: .25; }
+  .left { position: absolute; left: 96px; top: 150px; width: 560px; }
+  .brand { display: flex; align-items: center; gap: 28px; }
+  .brand img { width: 128px; height: 128px; filter: drop-shadow(0 12px 30px rgba(0,0,0,.45)); }
+  h1 { margin: 0; font-size: 132px; line-height: 1; letter-spacing: -4px; font-weight: 800; }
+  .tag { margin-top: 34px; font-size: 40px; line-height: 1.2; font-weight: 600; color: #ffffff; }
+  .sub { margin-top: 18px; font-size: 26px; line-height: 1.45; color: #a9cfdc; }
+  .chips { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .chips span { font-size: 21px; padding: 8px 16px; border-radius: 999px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); color: #d8eef5; }
+  .shot { position: absolute; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 90px rgba(0,0,0,.6), 0 6px 18px rgba(0,0,0,.4); }
+  .diff { left: 760px; top: 120px; width: 900px; height: 600px; object-fit: cover; object-position: left top; }
+  .panel { left: 690px; top: 250px; width: 380px; }
+</style>
+</head>
+<body>
+  <svg class="waves" viewBox="0 0 1600 220" preserveAspectRatio="none">
+    <path d="M0 120 C200 60 400 180 600 120 S1000 60 1200 120 S1500 170 1600 110 V220 H0Z" fill="#0f4d66"/>
+    <path d="M0 160 C220 110 420 210 640 160 S1040 110 1240 160 S1500 200 1600 150 V220 H0Z" fill="#0a3549"/>
+  </svg>
+  <div class="left">
+    <div class="brand"><img src="../icon.png" alt=""><h1>Pod</h1></div>
+    <div class="tag">Subversion for Orca</div>
+    <div class="sub">Commit, update and resolve conflicts from the sidebar. Log, blame and full-size diffs in a tab.</div>
+    <div class="chips"><span>Commit</span><span>Update</span><span>Conflicts</span><span>Log</span><span>Blame</span><span>Diff tabs</span></div>
+  </div>
+  <img class="shot diff" src="shots/diff.png" alt="">
+  <img class="shot panel" src="shots/changes-panel.png" alt="">
+</body>
+</html>

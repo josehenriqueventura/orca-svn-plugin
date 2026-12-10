@@ -1,0 +1,62 @@
+# orca-svn {"title":"Invoice.java","subtitle":"local changes · acme-ledger"}
+Index: src/main/java/com/acme/ledger/Invoice.java
+===================================================================
+--- src/main/java/com/acme/ledger/Invoice.java	(revision 1287)
++++ src/main/java/com/acme/ledger/Invoice.java	(working copy)
+@@ -42,16 +42,23 @@
+     private final List<InvoiceLine> lines = new ArrayList<>();
+     private final Currency currency;
+
+-    /** Tax on the invoice total, rounded once. */
+-    public BigDecimal tax(BigDecimal rate) {
+-        return net().multiply(rate).setScale(2, RoundingMode.HALF_UP);
++    /**
++     * Tax per line, rounded per line (EN 16931 BR-CO-14), then summed.
++     */
++    public BigDecimal tax(TaxRate rate) {
++        return lines.stream()
++                .map(line -> rate.applyTo(line.net()))
++                .reduce(BigDecimal.ZERO, BigDecimal::add);
+     }
+
+     public BigDecimal net() {
+         return lines.stream().map(InvoiceLine::net).reduce(BigDecimal.ZERO, BigDecimal::add);
+     }
+
+-    public BigDecimal gross(BigDecimal rate) {
++    @Override
++    public BigDecimal gross(TaxRate rate) {
+         return net().add(tax(rate));
+     }
++
++    private static final int MAX_LINES = 999;
+ }
+Index: src/main/java/com/acme/ledger/tax/TaxRate.java
+===================================================================
+--- src/main/java/com/acme/ledger/tax/TaxRate.java	(nonexistent)
++++ src/main/java/com/acme/ledger/tax/TaxRate.java	(working copy)
+@@ -0,0 +1,14 @@
++package com.acme.ledger.tax;
++
++import java.math.BigDecimal;
++import java.math.RoundingMode;
++
++/** A tax rate with its own scale and rounding mode. */
++public record TaxRate(BigDecimal percent, int scale, RoundingMode rounding) {
++
++    public static final TaxRate STANDARD = new TaxRate(new BigDecimal("21.00"), 2, RoundingMode.HALF_EVEN);
++
++    public BigDecimal applyTo(BigDecimal amount) {
++        return amount.multiply(percent).movePointLeft(2).setScale(scale, rounding);
++    }
++}
+Index: src/main/resources/ledger.properties
+===================================================================
+--- src/main/resources/ledger.properties	(revision 1287)
++++ src/main/resources/ledger.properties	(working copy)
+@@ -3,4 +3,4 @@
+ # Display settings
+ ledger.currency.default = EUR
+-ledger.tax.rounding = per-invoice
++ledger.tax.rounding = per-line
+ ledger.locale = en_IE

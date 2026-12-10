@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pod icon</title>
+<style>
+  html, body { margin: 0; width: 512px; height: 512px; background: transparent; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<!-- Pod: three nodes (a pod) joined like an SVN branch off trunk, on an ocean tile. -->
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14809e"/>
+      <stop offset="1" stop-color="#0a2f47"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#sea)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#glow)"/>
+  <!-- waves -->
+  <path d="M60 410 q40 -22 80 0 t80 0 t80 0 t80 0 t80 0" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="10" stroke-linecap="round"/>
+  <!-- trunk and branch -->
+  <path d="M180 130 V382" stroke="#ffffff" stroke-width="30" stroke-linecap="round" fill="none"/>
+  <path d="M180 300 C180 230 332 236 332 168" stroke="#ffffff" stroke-width="30" stroke-linecap="round" fill="none"/>
+  <!-- the pod -->
+  <circle cx="180" cy="130" r="44" fill="#ffffff"/>
+  <circle cx="180" cy="382" r="44" fill="#ffffff"/>
+  <circle cx="332" cy="150" r="52" fill="#ffffff"/>
+  <circle cx="332" cy="150" r="22" fill="#0f5c78"/>
+</svg>
+</body>
+</html>

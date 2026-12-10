@@ -1,10 +1,34 @@
 {
   "manifestVersion": 2,
   "id": "svn-panel",
-  "name": "SVN",
-  "version": "0.1.1",
-  "description": "Subversion for Orca: changes, commit, update, revert, conflicts, log and blame for SVN working copies. Inspired by Hay Git (omerfarukgzr/orca-git-plugin).",
+  "name": "Pod",
+  "version": "0.2.0",
+  "description": "Subversion for Orca: commit, update, conflicts, log, blame and full-size diffs. Inspired by Hay Git.",
   "license": "MIT",
+  "author": { "name": "Jose Ventura", "url": "https://github.com/josehenriqueventura" },
+  "repository": "https://github.com/josehenriqueventura/orca-svn-plugin",
+  "icon": "media/icon.png",
+  "cover": {
+    "path": "media/cover.png",
+    "alt": "The Pod panel listing an SVN working copy's changes beside a diff tab showing a Java change inline with syntax colours"
+  },
+  "screenshots": [
+    {
+      "path": "media/changes.png",
+      "alt": "Right sidebar Pod panel: branch and revision, local changes with status letters, a conflicted file, unversioned files and a commit message",
+      "caption": "Changes, conflicts and commit in the right sidebar"
+    },
+    {
+      "path": "media/diff-tab.png",
+      "alt": "A Java file's change inline with syntax colours and word highlights, in a tab of Orca's center area opened from the Pod panel",
+      "caption": "A diff opens as a tab in the center"
+    },
+    {
+      "path": "media/log.png",
+      "alt": "Right sidebar Pod panel on the Log tab: revisions with authors, times and messages",
+      "caption": "Log of the branch, with each revision's changed files"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.248"
   },
@@ -15,15 +39,25 @@
     "panels": [
       {
         "id": "svn",
-        "title": "SVN",
+        "title": "Pod",
         "icon": "branch",
         "entry": "src/panel.tsx",
         "ui": "components"
       }
     ],
+    "customEditors": [
+      {
+        "id": "svn-diff",
+        "title": "Pod Diff",
+        "extensions": [".svndiff"],
+        "entry": "editor/main.ts",
+        "frame": "isolated",
+        "priority": "default"
+      }
+    ],
     "commands": [
-      { "id": "svn.refresh", "title": "SVN: Refresh", "when": "workspace" },
-      { "id": "svn.update", "title": "SVN: Update", "when": "workspace" }
+      { "id": "svn.refresh", "title": "Pod: Refresh SVN status", "when": "workspace" },
+      { "id": "svn.update", "title": "Pod: SVN Update", "when": "workspace" }
     ],
     "events": [{ "on": "workspace.changed" }],
     "statusBarItems": [
@@ -31,7 +65,7 @@
         "id": "svn",
         "text": "SVN",
         "icon": "branch",
-        "tooltip": "Subversion working copy",
+        "tooltip": "Subversion working copy (Pod)",
         "command": "svn.refresh"
       }
     ]

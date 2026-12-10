@@ -80,3 +80,25 @@ test('opens a file in the focused workspace', async () => {
   assert.deepEqual(host.callsOf('editor.open').at(-1), { workspaceId: 'ws1', path: 'f.txt' })
   await worker.deactivate()
 })
+
+test('opens a working-copy or revision diff in the diff tab file', async () => {
+  if (!enabled) return
+  const { readFileSync, existsSync } = await import('node:fs')
+  const host = hostFor(fx.wc)
+  const worker = await mountWorker(main, { host })
+  writeFileSync(join(fx.wc, 'f.txt'), 'one\nTWO\n')
+  await worker.request('svn.openDiff', { path: 'f.txt' })
+  assert.deepEqual(host.callsOf('editor.open').at(-1), { workspaceId: 'ws1', path: '.svn/orca-svn/Diff.svndiff' })
+  const text = readFileSync(join(fx.wc, '.svn/orca-svn/Diff.svndiff'), 'utf8')
+  assert.match(text, /^# orca-svn \{"title":"f.txt","subtitle":"local changes · f.txt"\}\n/)
+  assert.match(text, /-two\n\+TWO/)
+  // svn never sees the file: status still lists only f.txt.
+  const s = (await worker.request('svn.state', {})) as State
+  assert.deepEqual(s.kind === 'ready' && s.items.map((i) => i.path), ['f.txt'])
+
+  await worker.request('svn.openDiff', { path: '/trunk/f.txt', revision: 2 })
+  assert.match(readFileSync(join(fx.wc, '.svn/orca-svn/Diff.svndiff'), 'utf8'), /"subtitle":"r2 · \/trunk\/f.txt"/)
+  await assert.rejects(() => worker.request('svn.openDiff', { path: '../x' }), /outside/)
+  assert.ok(!existsSync(join(fx.wc, '.svn/orca-svn/Diff.svndiff.tmp')))
+  await worker.deactivate()
+})

@@ -1,5 +1,7 @@
 // The plugin's worker: finds the focused workspace's folder, runs svn there and answers the panel.
 // Orca keeps it running while the plugin is enabled (it has a status bar item).
+import { mkdir, realpath, rename, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { Item, State } from './protocol'
 import * as ops from './svn/ops'
@@ -116,6 +118,25 @@ async function updateStatusBar(): Promise<void> {
   }
 }
 
+/** The diff tab's file: inside svn's own .svn folder, so it never shows as unversioned. */
+export const DIFF_FILE = '.svn/orca-svn/Diff.svndiff'
+
+/** Writes `# orca-svn {header}` + the diff to DIFF_FILE (atomically, so the open tab never reads
+ *  half a file). The workspace folder must be the working-copy root, where .svn lives. */
+export async function writeDiffFile(root: string, wcRoot: string, header: { title: string; subtitle?: string }, diff: string): Promise<string> {
+  const [a, b] = await Promise.all([realpath(root), realpath(wcRoot)])
+  if (a !== b) {
+    throw Object.assign(new Error('The diff tab needs the working-copy root opened as the workspace.'), { code: 'unavailable' })
+  }
+  const dir = join(root, '.svn', 'orca-svn')
+  await mkdir(dir, { recursive: true })
+  const file = join(root, DIFF_FILE)
+  const tmp = `${file}.${process.pid}.tmp`
+  await writeFile(tmp, `# orca-svn ${JSON.stringify(header)}\n${diff}`, 'utf8')
+  await rename(tmp, file)
+  return DIFF_FILE
+}
+
 /** Runs a change with the busy flag set, then refreshes every panel. */
 async function change<T>(op: string, fn: (root: string) => Promise<T>): Promise<T> {
   const ws = await workspace()
@@ -190,6 +211,28 @@ export default function activate(api: OrcaWorkerApi): void {
     const ctx = await orca.host.call('workspace.readContext')
     if (!ctx?.workspaceId) throw Object.assign(new Error('No workspace is focused.'), { code: 'unavailable' })
     await orca.host.call('editor.open', { workspaceId: ctx.workspaceId, path: safeRelPath(root, path) })
+    return { ok: true as const }
+  })
+
+  h.handle('svn.openDiff', async ({ path, revision }) => {
+    const { root } = await workspace()
+    const ctx = await orca.host.call('workspace.readContext')
+    if (!ctx?.workspaceId) throw Object.assign(new Error('No workspace is focused.'), { code: 'unavailable' })
+    const rel = await serial(async () => {
+      const wc = await read.info(root)
+      let diff: string
+      let header: { title: string; subtitle: string }
+      if (revision !== undefined) {
+        diff = await read.revisionDiff(root, revision, path)
+        header = { title: path.split('/').pop() || path, subtitle: `r${revision} · ${path}` }
+      } else {
+        const p = safeRelPath(root, path)
+        diff = await read.diff(root, p)
+        header = { title: p.split('/').pop() || p, subtitle: `local changes · ${p}` }
+      }
+      return writeDiffFile(root, wc.wcRoot, header, diff)
+    })
+    await orca.host.call('editor.open', { workspaceId: ctx.workspaceId, path: rel })
     return { ok: true as const }
   })
 
